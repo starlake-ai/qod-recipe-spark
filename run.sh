@@ -23,8 +23,15 @@ java_major() {
 }
 
 spark_java_home() {
-  local candidate home major
-  for candidate in "${JAVA_HOME:+$JAVA_HOME/bin/java}" "$(command -v java 2>/dev/null || true)"; do
+  local candidate home major v mac_homes=""
+  # On macOS /usr/bin/java is a stub: ask java_home for an installed JDK instead.
+  if [ "${RECIPE_OS:-$(uname -s)}" = Darwin ]; then
+    for v in 21 17; do
+      home=$("${JAVA_HOME_TOOL:-/usr/libexec/java_home}" -v "$v" 2>/dev/null) || continue
+      mac_homes="$mac_homes $home/bin/java"
+    done
+  fi
+  for candidate in "${JAVA_HOME:+$JAVA_HOME/bin/java}" $mac_homes "$(command -v java 2>/dev/null || true)"; do
     [ -n "$candidate" ] && [ -x "$candidate" ] || continue
     major=$(java_major "$candidate") || continue
     if [ "$major" = 17 ] || [ "$major" = 21 ]; then
